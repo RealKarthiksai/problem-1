@@ -20,6 +20,9 @@ next-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
 
+# Next.js generated agent instructions (recreated by `next dev`)
+frontend/AGENTS.md
+
 # OS / editors
 .DS_Store
 Thumbs.db

@@ -1,9 +1,11 @@
 import React from 'react';
 import { ORB_BODY_PALETTE } from './orbThemes';
-import type { OrbStateMeta } from './types';
+import type { OrbMood, OrbStateMeta } from './types';
 
 interface OrbFaceProps {
   meta: OrbStateMeta;
+  /** Optional viral desktop-pet micro-expression override */
+  mood?: OrbMood;
   /** Gaze offset in px already scaled from spring (-9..9, -7..7) */
   gazeX: number;
   gazeY: number;
@@ -21,6 +23,7 @@ interface OrbFaceProps {
 
 export const OrbFace: React.FC<OrbFaceProps> = ({
   meta,
+  mood = 'none',
   gazeX,
   gazeY,
   blink,
@@ -30,11 +33,19 @@ export const OrbFace: React.FC<OrbFaceProps> = ({
   faceCenterY = 104,
 }) => {
   const preset = meta.eyePreset;
+  const activeMood: OrbMood =
+    preset === 'relaxed' || preset === 'happy' ? mood : 'none';
 
   // Natural gentle autonomous scanning/looking movements layered onto user gaze
   let autoX = 0;
   let autoY = 0;
-  if (preset === 'upward') {
+  if (activeMood === 'side_eye') {
+    autoX = 8.2;
+    autoY = -0.8;
+  } else if (activeMood === 'smirk') {
+    autoX = 4.2;
+    autoY = -1.2;
+  } else if (preset === 'upward') {
     autoX = 4.5 + Math.sin(timeSec * 1.1) * 2.2;
     autoY = -6.5 + Math.cos(timeSec * 0.85) * 1.2;
   } else if (preset === 'curious') {
@@ -55,8 +66,13 @@ export const OrbFace: React.FC<OrbFaceProps> = ({
   const leftScaleX = 1 - Math.max(0, -gx) * 0.012;
   const rightScaleX = 1 - Math.max(0, gx) * 0.012;
 
-  // Vertical squash for natural blinking (suppressed on arc/closed eye presets)
-  const isArcEyes = preset === 'happy' || preset === 'sleeping';
+  // Vertical squash for natural blinking (suppressed on arc/closed/mood eyes)
+  const isArcEyes =
+    preset === 'happy' ||
+    preset === 'sleeping' ||
+    activeMood === 'excited' ||
+    activeMood === 'blush' ||
+    activeMood === 'giggle';
   const openFactor = isArcEyes ? 1 : Math.max(0.08, 1 - blink * 0.92);
 
   // Spacing mirrors reference images closely (friendly close-set eyes)
@@ -72,6 +88,129 @@ export const OrbFace: React.FC<OrbFaceProps> = ({
   const renderEye = (side: 'left' | 'right') => {
     const x = side === 'left' ? leftCx : rightCx;
     const sX = side === 'left' ? leftScaleX : rightScaleX;
+
+    // --- Trending Desktop-Pet Micro-Expressions ---
+    if (activeMood === 'wink') {
+      if (side === 'right') {
+        // Iconic cheeky '<' wink from panel 7 of reference sheet!
+        return (
+          <path
+            d={`M ${(x + 6.5).toFixed(2)} ${(cy - 6.8).toFixed(2)} L ${(x - 5.5).toFixed(2)} ${cy.toFixed(2)} L ${(x + 6.5).toFixed(2)} ${(cy + 6.8).toFixed(2)}`}
+            fill="none"
+            stroke={eyeFill}
+            strokeWidth={strokeW}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      }
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${cy.toFixed(2)}) rotate(-5) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <rect x={-5.5} y={-9.6} width={11} height={19.2} rx={5.5} fill={eyeFill} />
+          {!microMode && <ellipse cx={-2} cy={-4.6} rx={1.8} ry={2.6} fill={ORB_BODY_PALETTE.eyeHighlight} />}
+        </g>
+      );
+    }
+
+    if (activeMood === 'excited') {
+      // Viral '> <' joyful squint from panel 3 of reference sheet!
+      const pathD =
+        side === 'left'
+          ? `M ${(x - 6.5).toFixed(2)} ${(cy - 6.5).toFixed(2)} L ${(x + 5.5).toFixed(2)} ${cy.toFixed(2)} L ${(x - 6.5).toFixed(2)} ${(cy + 6.5).toFixed(2)}`
+          : `M ${(x + 6.5).toFixed(2)} ${(cy - 6.5).toFixed(2)} L ${(x - 5.5).toFixed(2)} ${cy.toFixed(2)} L ${(x + 6.5).toFixed(2)} ${(cy + 6.5).toFixed(2)}`;
+      return (
+        <path
+          d={pathD}
+          fill="none"
+          stroke={eyeFill}
+          strokeWidth={strokeW}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+    }
+
+    if (activeMood === 'surprised') {
+      // Wide glossy O O eyes
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${cy.toFixed(2)}) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <circle r={7.4} fill={eyeFill} />
+          {!microMode && <circle cx={-2.2} cy={-2.5} r={2.3} fill="rgba(255,255,255,0.6)" />}
+          {!microMode && <circle cx={2.4} cy={2.6} r={1.0} fill="rgba(255,255,255,0.35)" />}
+        </g>
+      );
+    }
+
+    if (activeMood === 'starstruck') {
+      // Sparkling 4-point star glint inside glossy round eyes!
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${cy.toFixed(2)}) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <circle r={8.0} fill={eyeFill} />
+          <path
+            d="M 0 -5.2 Q 0.9 -0.9 5.2 0 Q 0.9 0.9 0 5.2 Q -0.9 0.9 -5.2 0 Q -0.9 -0.9 0 -5.2 Z"
+            fill="#F6E2A8"
+            transform={`rotate(${(Math.sin(timeSec * 4) * 10).toFixed(1)})`}
+          />
+        </g>
+      );
+    }
+
+    if (activeMood === 'blush' || activeMood === 'giggle') {
+      const bounce = activeMood === 'giggle' ? Math.sin(timeSec * 16) * 1.4 : 0;
+      return (
+        <path
+          d={`M ${(x - 8.5).toFixed(2)} ${(cy + 2.8 + bounce).toFixed(2)} Q ${x.toFixed(2)} ${(cy - 8.8 + bounce).toFixed(2)} ${(x + 8.5).toFixed(2)} ${(cy + 2.8 + bounce).toFixed(2)}`}
+          fill="none"
+          stroke={eyeFill}
+          strokeWidth={strokeW}
+          strokeLinecap="round"
+        />
+      );
+    }
+
+    if (activeMood === 'sleepy_yawn') {
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${(cy + 2).toFixed(2)}) scale(${sX.toFixed(3)}, 1)`}>
+          <path
+            d="M -7.5 -2 Q 0 1 7.5 -2 L 7.5 1.8 Q 0 5.5 -7.5 1.8 Z"
+            fill={eyeFill}
+            opacity="0.86"
+          />
+        </g>
+      );
+    }
+
+    if (activeMood === 'side_eye') {
+      // Iconic trending deadpan flat-top side-eye!
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${cy.toFixed(2)}) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <rect x={-5.8} y={-4.6} width={11.6} height={11.2} rx={4.5} fill={eyeFill} />
+          <line x1={-7.5} y1={-5.0} x2={7.5} y2={-5.0} stroke={eyeFill} strokeWidth={2.8} strokeLinecap="round" />
+          {!microMode && <circle cx={2.2} cy={0.5} r={1.6} fill="rgba(255,255,255,0.45)" />}
+        </g>
+      );
+    }
+
+    if (activeMood === 'smirk') {
+      const h = side === 'left' ? 12.2 : 16.5;
+      const tilt = side === 'left' ? 8 : -10;
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${cy.toFixed(2)}) rotate(${tilt}) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <rect x={-5.2} y={-h / 2} width={10.4} height={h} rx={5.2} fill={eyeFill} />
+          {!microMode && <ellipse cx={1.4} cy={-h * 0.22} rx={1.6} ry={2.2} fill={ORB_BODY_PALETTE.eyeHighlight} />}
+        </g>
+      );
+    }
+
+    if (activeMood === 'curious_tilt') {
+      const r = side === 'left' ? 4.4 : 7.2;
+      return (
+        <g transform={`translate(${x.toFixed(2)}, ${(cy + (side === 'left' ? 1.5 : -1)).toFixed(2)}) scale(${sX.toFixed(3)}, ${openFactor.toFixed(3)})`}>
+          <circle r={r} fill={eyeFill} />
+          {!microMode && <circle cx={-1.6} cy={-1.8} r={r * 0.28} fill="rgba(255,255,255,0.42)" />}
+        </g>
+      );
+    }
 
     if (preset === 'happy') {
       // Iconic thick joyful upward arcs (∩ ∩) from reference panels 2 & 6
@@ -270,6 +409,76 @@ export const OrbFace: React.FC<OrbFaceProps> = ({
     const my = cy + 16.5;
     const mouthColor = 'rgba(20, 25, 48, 0.72)';
 
+    if (activeMood === 'surprised' || activeMood === 'sleepy_yawn') {
+      return (
+        <ellipse
+          cx={mx}
+          cy={my + 1.5}
+          rx={activeMood === 'sleepy_yawn' ? 4.4 : 3.4}
+          ry={activeMood === 'sleepy_yawn' ? 5.8 : 4.6}
+          fill={mouthColor}
+          opacity={0.82}
+        />
+      );
+    }
+    if (activeMood === 'blush') {
+      return (
+        <path
+          d={`M ${(mx - 6).toFixed(2)} ${my.toFixed(2)} Q ${(mx - 3).toFixed(2)} ${(my + 4).toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)} Q ${(mx + 3).toFixed(2)} ${(my + 4).toFixed(2)} ${(mx + 6).toFixed(2)} ${my.toFixed(2)}`}
+          fill="none"
+          stroke={mouthColor}
+          strokeWidth="2.0"
+          strokeLinecap="round"
+        />
+      );
+    }
+    if (activeMood === 'smirk') {
+      return (
+        <path
+          d={`M ${(mx - 5).toFixed(2)} ${(my + 1.6).toFixed(2)} Q ${(mx + 2).toFixed(2)} ${(my + 2.4).toFixed(2)} ${(mx + 7.5).toFixed(2)} ${(my - 2.6).toFixed(2)}`}
+          fill="none"
+          stroke={mouthColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      );
+    }
+    if (activeMood === 'side_eye') {
+      return (
+        <line
+          x1={mx - 4.8}
+          y1={my + 1}
+          x2={mx + 5.2}
+          y2={my + 1}
+          stroke={mouthColor}
+          strokeWidth="2.0"
+          strokeLinecap="round"
+        />
+      );
+    }
+    if (activeMood === 'excited' || activeMood === 'giggle' || activeMood === 'starstruck') {
+      return (
+        <path
+          d={`M ${(mx - 6.5).toFixed(2)} ${(my - 1).toFixed(2)} Q ${mx.toFixed(2)} ${(my + 7.2).toFixed(2)} ${(mx + 6.5).toFixed(2)} ${(my - 1).toFixed(2)}`}
+          fill="none"
+          stroke={mouthColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      );
+    }
+    if (activeMood === 'wink') {
+      return (
+        <path
+          d={`M ${(mx - 5.2).toFixed(2)} ${(my - 0.5).toFixed(2)} Q ${(mx + 1).toFixed(2)} ${(my + 5.2).toFixed(2)} ${(mx + 6).toFixed(2)} ${(my - 1.5).toFixed(2)}`}
+          fill="none"
+          stroke={mouthColor}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      );
+    }
+
     if (preset === 'happy') {
       return (
         <path
@@ -367,13 +576,19 @@ export const OrbFace: React.FC<OrbFaceProps> = ({
 
   return (
     <g className="ai-orb-face">
-      {/* Subtle warm cheek glow on completed */}
-      {preset === 'happy' && !microMode && (
-        <g opacity="0.45">
-          <ellipse cx={leftCx - 9} cy={cy + 9} rx={6.5} ry={3.4} fill="#F6B8D4" />
-          <ellipse cx={rightCx + 9} cy={cy + 9} rx={6.5} ry={3.4} fill="#F6B8D4" />
-        </g>
-      )}
+      {/* Subtle warm cheek glow on completed, blush, wink, excited, starstruck, giggle */}
+      {(preset === 'happy' ||
+        activeMood === 'blush' ||
+        activeMood === 'wink' ||
+        activeMood === 'excited' ||
+        activeMood === 'starstruck' ||
+        activeMood === 'giggle') &&
+        !microMode && (
+          <g opacity={activeMood === 'blush' ? 0.78 : 0.45}>
+            <ellipse cx={leftCx - 9} cy={cy + 9} rx={7.2} ry={3.8} fill="#F49AC2" />
+            <ellipse cx={rightCx + 9} cy={cy + 9} rx={7.2} ry={3.8} fill="#F49AC2" />
+          </g>
+        )}
       {renderBrows()}
       {renderEye('left')}
       {renderEye('right')}

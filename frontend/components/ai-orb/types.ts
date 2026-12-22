@@ -23,7 +23,36 @@ export const ORB_STATES: readonly OrbState[] = [
   'sleeping',
 ] as const;
 
+/** Viral / trending desktop-pet micro-expressions layered cleanly over idle roaming */
+export type OrbMood =
+  | 'none'
+  | 'wink'
+  | 'excited'
+  | 'surprised'
+  | 'smirk'
+  | 'sleepy_yawn'
+  | 'blush'
+  | 'curious_tilt'
+  | 'starstruck'
+  | 'giggle'
+  | 'side_eye';
+
+export const ORB_RANDOM_MOODS: readonly Exclude<OrbMood, 'none'>[] = [
+  'wink',
+  'excited',
+  'surprised',
+  'smirk',
+  'sleepy_yawn',
+  'blush',
+  'curious_tilt',
+  'starstruck',
+  'giggle',
+  'side_eye',
+] as const;
+
 export type OrbVariant = 'suit' | 'classic';
+
+export type OrbThemeMode = 'light' | 'dark';
 
 export type OrbTrackingMode = 'pointer' | 'caret' | 'auto' | 'none';
 
@@ -95,6 +124,8 @@ export interface AIAssistantOrbProps {
   size?: number;
   /** Visual edition: professional university suit or classic glossy orb */
   variant?: OrbVariant;
+  /** Surface theme optimization for crisp contrast on white or dark backgrounds */
+  surfaceTheme?: OrbThemeMode;
   /** Determinate loading percentage (0–100); omit or null for indeterminate */
   progress?: number | null;
   /** Explicitly toggle active loading ring overlay */
@@ -109,6 +140,8 @@ export interface AIAssistantOrbProps {
   pillPlacement?: 'bottom' | 'right';
   /** Normalized microphone energy (0–1) for audio-reactive listening pulse */
   audioLevel?: number;
+  /** Override facial expression with a playful trending desktop-pet mood */
+  mood?: OrbMood;
   /** External controlled gaze vector (-1..1); overrides internal pointer tracking */
   gaze?: OrbGaze;
   /** Enable hover curiosity, click-to-poke squish, and pointer gaze tracking */

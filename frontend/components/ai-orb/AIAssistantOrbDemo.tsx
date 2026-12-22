@@ -35,8 +35,8 @@ export const AIAssistantOrbDemo: React.FC = () => {
     <div
       style={{
         minHeight: '100vh',
-        background: '#080B14',
-        color: '#EDF1FF',
+        background: '#F6F8FD',
+        color: '#141A32',
         padding: '36px 24px',
         fontFamily: 'Inter, system-ui, sans-serif',
       }}
@@ -58,9 +58,9 @@ export const AIAssistantOrbDemo: React.FC = () => {
               style={{
                 padding: '8px 14px',
                 borderRadius: 10,
-                border: '1px solid rgba(167,184,255,0.35)',
-                background: 'rgba(22,29,56,0.85)',
-                color: '#EDF1FF',
+                border: '1px solid rgba(94,114,194,0.28)',
+                background: '#FFFFFF',
+                color: '#141A32',
                 cursor: 'pointer',
               }}
             >
@@ -72,8 +72,8 @@ export const AIAssistantOrbDemo: React.FC = () => {
               style={{
                 padding: '8px 14px',
                 borderRadius: 10,
-                border: '1px solid rgba(216,185,121,0.45)',
-                background: 'rgba(26,38,72,0.9)',
+                border: '1px solid rgba(15,29,58,0.25)',
+                background: 'linear-gradient(135deg, #16284d, #0d1a35)',
                 color: '#F5E3B8',
                 cursor: 'pointer',
               }}
@@ -92,14 +92,16 @@ export const AIAssistantOrbDemo: React.FC = () => {
             justifyContent: 'center',
             minHeight: 320,
             borderRadius: 24,
-            border: '1px solid rgba(167,184,255,0.16)',
-            background: 'radial-gradient(circle at 50% 45%, rgba(62,80,156,0.22), rgba(9,12,24,0.9) 70%)',
+            border: '1px solid rgba(94,114,194,0.16)',
+            background: 'radial-gradient(circle at 50% 45%, rgba(164,182,255,0.2), rgba(255,255,255,0.98) 70%)',
+            boxShadow: '0 12px 32px rgba(24,36,86,0.06)',
           }}
         >
           <AIAssistantOrb
             state={orb.state}
             size={size}
             variant={variant}
+            surfaceTheme="light"
             progress={manualProgress ?? orb.progress}
             statusLabel={orb.statusLabel}
             statusDetail={orb.statusDetail}
@@ -123,9 +125,9 @@ export const AIAssistantOrbDemo: React.FC = () => {
                 style={{
                   padding: '8px 13px',
                   borderRadius: 10,
-                  border: `1px solid ${active ? ORB_THEME[s].accentHex : 'rgba(167,184,255,0.2)'}`,
-                  background: active ? 'rgba(116,138,225,0.24)' : 'rgba(14,19,36,0.75)',
-                  color: '#EDF1FF',
+                  border: `1px solid ${active ? '#4C63C9' : 'rgba(94,114,194,0.22)'}`,
+                  background: active ? 'rgba(96,118,220,0.14)' : '#FFFFFF',
+                  color: '#141A32',
                   cursor: 'pointer',
                   fontSize: 13,
                 }}

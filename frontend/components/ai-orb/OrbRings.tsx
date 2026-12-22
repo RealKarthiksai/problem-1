@@ -14,6 +14,8 @@ interface OrbRingsProps {
   /** Audio energy 0..1 when listening */
   audioLevel?: number;
   microMode?: boolean;
+  /** Optimize ring, bead, and particle contrast for light (white) vs dark surfaces */
+  isLight?: boolean;
 }
 
 const CX = 120;
@@ -34,13 +36,16 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
   loading,
   audioLevel = 0,
   microMode = false,
+  isLight = true,
 }) => {
   const isBack = layer === 'back';
   const tilt = meta.orbitTiltDeg + Math.sin(timeSec * 0.45) * 2.2;
   const arcGradId = `${idPrefix}-progress-grad`;
   const cometGlowId = `${idPrefix}-comet-glow`;
 
-  const ringStrokeOpacity = meta.state === 'sleeping' ? 0.22 : 0.42;
+  const ringStrokeColor = isLight ? '#9E4046' : '#E5B8BC';
+  const ringStrokeOpacity =
+    meta.state === 'sleeping' ? (isLight ? 0.24 : 0.22) : isLight ? 0.44 : 0.4;
   const baseRingPath = isBack
     ? buildEllipseArcPath(CX, CY, RX, RY, 180, 360)
     : buildEllipseArcPath(CX, CY, RX, RY, 0, 180);
@@ -126,7 +131,7 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
         {leadInThisLayer && leadPt && !microMode && (
           <g transform={`translate(${leadPt.x.toFixed(2)}, ${leadPt.y.toFixed(2)})`}>
             <circle r="8.5" fill={`url(#${cometGlowId})`} opacity="0.85" />
-            <circle r="3.4" fill="#FFFFFF" />
+            <circle r="3.4" fill={isLight ? '#9E0B0F' : '#FFFFFF'} />
           </g>
         )}
       </g>
@@ -155,8 +160,14 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
             cx={pt.x}
             cy={pt.y + yDrift}
             r={r}
-            fill={idx % 2 === 0 ? '#E3E7FF' : meta.accentHex}
-            opacity={meta.state === 'sleeping' ? 0.25 : 0.45 + 0.35 * Math.sin(timeSec * 2.3 + idx)}
+            fill={
+              idx % 3 === 0
+                ? '#00A8C0'
+                : idx % 2 === 0
+                  ? '#E69B1F'
+                  : meta.accentHex
+            }
+            opacity={meta.state === 'sleeping' ? 0.25 : 0.48 + 0.35 * Math.sin(timeSec * 2.3 + idx)}
           />
         );
       })
@@ -166,16 +177,22 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
     <g className={`ai-orb-rings ai-orb-rings--${layer}`}>
       <defs>
         <linearGradient id={arcGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#9EB6FF" />
-          <stop offset="55%" stopColor={meta.accentHex} />
+          <stop offset="0%" stopColor="#9E0B0F" />
+          <stop offset="55%" stopColor={isLight ? '#D1193E' : meta.accentHex} />
           <stop
             offset="100%"
-            stopColor={meta.state === 'completed' || (progress ?? 0) >= 98 ? '#F3DFAC' : '#FFFFFF'}
+            stopColor={
+              meta.state === 'completed' || (progress ?? 0) >= 98
+                ? '#E69B1F'
+                : isLight
+                  ? '#00A8C0'
+                  : '#FFE08A'
+            }
           />
         </linearGradient>
         <radialGradient id={cometGlowId}>
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="45%" stopColor={meta.accentHex} stopOpacity="0.55" />
+          <stop offset="0%" stopColor={isLight ? '#B8141A' : '#FFFFFF'} stopOpacity={isLight ? '0.72' : '0.95'} />
+          <stop offset="45%" stopColor={meta.accentHex} stopOpacity="0.45" />
           <stop offset="100%" stopColor={meta.accentHex} stopOpacity="0" />
         </radialGradient>
       </defs>
@@ -186,7 +203,7 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
           <path
             d={secondaryPath}
             fill="none"
-            stroke={meta.accentHex}
+            stroke={isLight ? '#009EB6' : meta.accentHex}
             strokeWidth="1.05"
             strokeDasharray={meta.state === 'processing' ? '5 6' : undefined}
             opacity={isBack ? meta.secondaryRingOpacity * 0.6 : meta.secondaryRingOpacity}
@@ -199,7 +216,7 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
         <path
           d={baseRingPath}
           fill="none"
-          stroke="#C8D2FF"
+          stroke={ringStrokeColor}
           strokeWidth={microMode ? 1.8 : 1.25}
           strokeDasharray={meta.state === 'clarification' ? '4 5' : undefined}
           opacity={isBack ? ringStrokeOpacity * 0.55 : ringStrokeOpacity}
@@ -207,7 +224,7 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
 
         {renderProgressSegments()}
 
-        {/* Primary pearl moon bead */}
+        {/* Primary pearl moon bead (KLH Crimson) */}
         {moon1InBack === isBack && (
           <g transform={`translate(${moon1Pt.x.toFixed(2)}, ${moon1Pt.y.toFixed(2)})`}>
             <circle
@@ -217,20 +234,22 @@ export const OrbRings: React.FC<OrbRingsProps> = ({
             />
             <circle
               r={microMode ? 3.2 : 4.6}
-              fill={isBack ? '#9FAEE8' : '#E7ECFF'}
-              opacity={meta.state === 'sleeping' ? 0.45 : isBack ? 0.7 : 0.96}
+              fill={isBack ? (isLight ? '#C9565B' : '#EB9BA0') : isLight ? '#A81014' : '#F8CFD1'}
+              stroke={isLight ? '#FFFFFF' : undefined}
+              strokeWidth={isLight ? 1 : undefined}
+              opacity={meta.state === 'sleeping' ? 0.45 : isBack ? 0.72 : 0.96}
             />
           </g>
         )}
 
-        {/* Secondary tiny moon bead */}
+        {/* Secondary tiny moon bead (KLH geometric H teal) */}
         {!microMode && moon2InBack === isBack && (
           <circle
             cx={moon2Pt.x}
             cy={moon2Pt.y}
             r={isBack ? 1.9 : 2.6}
-            fill={meta.accentHex}
-            opacity={meta.state === 'sleeping' ? 0.3 : isBack ? 0.52 : 0.85}
+            fill={isLight ? '#00A8C0' : '#38D6EB'}
+            opacity={meta.state === 'sleeping' ? 0.3 : isBack ? 0.56 : 0.9}
           />
         )}
 

@@ -48,12 +48,12 @@ export const OrbSuitLayer: React.FC<OrbSuitLayerProps> = ({
         </radialGradient>
 
         <linearGradient id={lapelLeftGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#223E73" />
+          <stop offset="0%" stopColor="#2F323C" />
           <stop offset="100%" stopColor={ORB_SUIT_PALETTE.blazerDark} />
         </linearGradient>
 
         <linearGradient id={lapelRightGradId} x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#1D3562" />
+          <stop offset="0%" stopColor="#272A33" />
           <stop offset="100%" stopColor={ORB_SUIT_PALETTE.blazerDark} />
         </linearGradient>
 
@@ -78,7 +78,7 @@ export const OrbSuitLayer: React.FC<OrbSuitLayerProps> = ({
       {/* Soft contact shadow cast onto the lower orb hemisphere */}
       <path
         d="M 52 135 C 76 146, 102 151, 120 151 C 138 151, 164 146, 188 135 L 188 148 L 52 148 Z"
-        fill="rgba(16, 28, 56, 0.28)"
+        fill="rgba(26, 14, 16, 0.3)"
       />
 
       {/* Main curved navy blazer band wrapping the bottom sphere */}
@@ -92,7 +92,7 @@ export const OrbSuitLayer: React.FC<OrbSuitLayerProps> = ({
         <path
           d="M 54 139.2 C 74 150.2, 98 154.6, 120 154.6 C 142 154.6, 166 150.2, 186 139.2"
           fill="none"
-          stroke="rgba(182, 206, 255, 0.22)"
+          stroke="rgba(255, 224, 226, 0.22)"
           strokeWidth="1.2"
           strokeLinecap="round"
         />
@@ -157,7 +157,7 @@ export const OrbSuitLayer: React.FC<OrbSuitLayerProps> = ({
       {!microMode && (
         <path
           d="M 117.2 162.5 L 123.2 160 M 115.6 168.5 L 124.5 164.8 M 115 174 L 125.1 169.8"
-          stroke="rgba(196, 218, 255, 0.26)"
+          stroke="rgba(255, 228, 228, 0.28)"
           strokeWidth="0.9"
           strokeLinecap="round"
         />

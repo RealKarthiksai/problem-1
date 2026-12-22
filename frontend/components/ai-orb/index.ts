@@ -1,5 +1,6 @@
 export { AIAssistantOrb } from './AIAssistantOrb';
 export { AIAssistantOrbDemo } from './AIAssistantOrbDemo';
+export { CursorBlobPet } from './CursorBlobPet';
 export { OrbCompanion } from './OrbCompanion';
 export { OrbFace } from './OrbFace';
 export { OrbRings } from './OrbRings';
@@ -14,7 +15,7 @@ export {
   reduceOrbMachine,
 } from './orbStateMachine';
 export { ORB_BODY_PALETTE, ORB_SUIT_PALETTE, ORB_THEME } from './orbThemes';
-export { ORB_STATES } from './types';
+export { ORB_RANDOM_MOODS, ORB_STATES } from './types';
 export { useOrbController } from './useOrbController';
 export type {
   AIAssistantOrbProps,
@@ -24,9 +25,11 @@ export type {
   OrbEvent,
   OrbGaze,
   OrbMachineContext,
+  OrbMood,
   OrbProgressOptions,
   OrbState,
   OrbStateMeta,
+  OrbThemeMode,
   OrbTrackingMode,
   OrbVariant,
 } from './types';

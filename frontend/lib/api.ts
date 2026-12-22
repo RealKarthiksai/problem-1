@@ -1,4 +1,18 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
+/**
+ * Resolves the FastAPI backend base URL at request time:
+ * - Server runtime (Vercel Services): uses the injected `BACKEND_URL` binding.
+ * - Browser client: uses `NEXT_PUBLIC_API_URL` if set, otherwise same-origin `""`
+ *   so `/api/*` requests route directly to the `backend` service via `vercel.json`.
+ */
+export function getApiUrl(): string {
+  const raw =
+    typeof window === "undefined"
+      ? process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001"
+      : process.env.NEXT_PUBLIC_API_URL ?? "";
+  return raw.replace(/\/$/, "");
+}
+
+export const API_URL = getApiUrl();
 
 export type Source = {
   page: number;
@@ -24,16 +38,6 @@ export type Conversation = {
 
 export type ConversationDetail = Conversation & { messages: Message[] };
 
-export type DocumentSummary = {
-  id: number;
-  filename: string;
-  title: string;
-  sha256: string;
-  page_count: number;
-  chunk_count: number;
-  created_at: string;
-};
-
 export type Health = {
   status: "ok" | "degraded";
   database: { ok: boolean; error: string | null; documents: number; chunks: number };
@@ -44,8 +48,10 @@ export type Health = {
     embedding_model: string;
     embedding_dim: number;
     error: string | null;
-  };
+  } | null;
 };
+
+export type HealthOptions = { ai?: boolean; deep?: boolean };
 
 export type ChatMeta = {
   conversation_id: number;
@@ -76,11 +82,13 @@ async function errorDetail(response: Response): Promise<string> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const baseUrl = getApiUrl();
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { ...init, cache: "no-store" });
+    response = await fetch(`${baseUrl}${path}`, { ...init, cache: "no-store" });
   } catch {
-    throw new Error(`Cannot reach the API at ${API_URL}. Is the backend running?`);
+    const target = baseUrl || "same-origin /api";
+    throw new Error(`Cannot reach the API at ${target}. Is the backend running?`);
   }
   if (!response.ok) {
     throw new Error(await errorDetail(response));
@@ -92,18 +100,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => request<Health>("/api/health"),
+  health: ({ ai = true, deep = false }: HealthOptions = {}) => {
+    const params = new URLSearchParams();
+    if (!ai) params.set("ai", "false");
+    if (deep) params.set("deep", "true");
+    const query = params.toString();
+    return request<Health>(query ? `/api/health?${query}` : "/api/health");
+  },
   listConversations: () => request<Conversation[]>("/api/conversations"),
   getConversation: (id: number) => request<ConversationDetail>(`/api/conversations/${id}`),
   deleteConversation: (id: number) =>
     request<void>(`/api/conversations/${id}`, { method: "DELETE" }),
-  listDocuments: () => request<DocumentSummary[]>("/api/documents"),
-  uploadDocument: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<DocumentSummary>("/api/documents", { method: "POST", body: form });
-  },
-  deleteDocument: (id: number) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
 };
 
 /** POST /api/chat and dispatch server-sent events until the stream closes. */
@@ -111,15 +118,17 @@ export async function streamChat(
   payload: { conversation_id: number | null; message: string },
   handlers: ChatHandlers,
 ): Promise<void> {
+  const baseUrl = getApiUrl();
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/chat`, {
+    response = await fetch(`${baseUrl}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
   } catch {
-    handlers.onError(`Cannot reach the API at ${API_URL}. Is the backend running?`);
+    const target = baseUrl || "same-origin /api";
+    handlers.onError(`Cannot reach the API at ${target}. Is the backend running?`);
     return;
   }
 

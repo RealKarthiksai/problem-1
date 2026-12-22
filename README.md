@@ -1,10 +1,10 @@
 # KLH Handbook Assistant
 
-A bare-bones, fully wired RAG chat app over the **KLH Academic Handbook (B.Tech AI & DS, Y25)**.
-Ask questions about attendance, credits, grading, exams, malpractice rules, etc.; answers come only
-from the handbook and cite PDF page numbers.
+A RAG chat app over the **KLH Academic Handbook (B.Tech AI & DS, Y25)**. Ask questions about
+attendance, credits, grading, exams or malpractice rules; answers are generated only from the
+handbook and cite PDF page numbers. Conversations are saved in Postgres.
 
-- **Frontend:** Next.js 16 (App Router, TypeScript) — plain HTML, no styling or UI libraries
+- **Frontend:** Next.js 16 (App Router, TypeScript), plain CSS in `app/globals.css`, light/dark theme
 - **Backend:** FastAPI (Python 3.12, uv)
 - **Database:** Postgres 17 + pgvector (Docker)
 - **AI:** Google Gemini — `gemini-3.8-flash` (chat) and `gemini-embedding-2` (768-dim embeddings)
@@ -24,12 +24,17 @@ problem-1/
       ai/gemini.py             # embeddings, streaming chat, retries, health probe
       rag/ingest.py            # PDF extraction, section-aware chunking, embedding, storage (CLI)
       rag/retrieve.py          # pgvector cosine + Postgres full-text, merged with RRF
-      rag/prompt.py            # strict grounded-answer system prompt + context builder
+      rag/prompt.py            # grounded-answer system prompt + context builder
       routers/                 # health, documents, conversations, chat (SSE)
     tests/test_rag.py          # offline unit tests (chunking, prompt, query builder)
   frontend/
-    app/chat/page.tsx          # conversations sidebar + streamed chat + sources
-    app/documents/page.tsx     # system status, document list, PDF upload/delete
+    app/layout.tsx             # fonts, metadata, ThemeProvider + AppShell
+    app/chat/page.tsx          # conversation sidebar, streamed chat, sources panel
+    app/globals.css            # theme tokens + all component styles
+    components/AppShell.tsx    # header, status badge, theme toggle
+    components/MessageContent.tsx  # paragraphs, lists, bold, clickable [p. N] citations
+    components/ThemeProvider.tsx   # light/dark theme persisted in localStorage
+    components/Icons.tsx       # inline SVG icons
     lib/api.ts                 # typed API client + SSE parser
 ```
 
@@ -76,36 +81,36 @@ uv run python -m app.rag.ingest    # ingests ../data/klh_handbook.pdf (~137 chun
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-- `uv run python -m app.rag.ingest path/to/other.pdf` ingests any other text PDF.
-- Port **8001** is the default because 8000 was already taken on this machine; change `API_PORT`
-  in `.env` and `NEXT_PUBLIC_API_URL` in `frontend/.env.local` together if you prefer another port.
+- `uv run python -m app.rag.ingest path/to/other.pdf` ingests another text PDF (chunking heuristics
+  are tuned to this handbook's typography; see Notes).
+- Port **8001** is the default because 8000 may already be in use; change `API_PORT` in `.env` and
+  `NEXT_PUBLIC_API_URL` in `frontend/.env.local` together if you prefer another port.
 
 ### 3. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local  # NEXT_PUBLIC_API_URL=http://localhost:8001 (already created here)
+cp .env.example .env.local  # NEXT_PUBLIC_API_URL=http://localhost:8001
 npm install
 npm run dev                 # http://localhost:3000 -> redirects to /chat
 ```
 
 Open <http://localhost:3000/chat> and ask e.g. *"What is the minimum attendance requirement to be
-promoted in a course?"*. <http://localhost:3000/documents> shows system status and lets you upload or
-delete PDFs.
+promoted in a course?"*. PDFs are ingested with the CLI above or `POST /api/documents`.
 
 ## API
 
-| Method | Path                         | Description                                                        |
-| ------ | ---------------------------- | ------------------------------------------------------------------ |
-| GET    | `/api/health`                | DB + Gemini status, doc/chunk counts. `?deep=true` skips the cache |
-| GET    | `/api/documents`             | List ingested documents                                            |
-| POST   | `/api/documents`             | Multipart `file` (PDF, ≤ 25 MB): extract, embed, store             |
-| DELETE | `/api/documents/{id}`        | Delete a document and its chunks                                   |
-| GET    | `/api/conversations`         | List conversations (newest first)                                  |
-| POST   | `/api/conversations`         | Create an empty conversation                                       |
-| GET    | `/api/conversations/{id}`    | Conversation with all messages + sources                           |
-| DELETE | `/api/conversations/{id}`    | Delete a conversation and its messages                             |
-| POST   | `/api/chat`                  | `{conversation_id?: number, message: string}` → SSE stream         |
+| Method | Path                         | Description                                                              |
+| ------ | ---------------------------- | ------------------------------------------------------------------------ |
+| GET    | `/api/health`                | DB + Gemini status and doc/chunk counts. `?ai=false` skips the Gemini probe (cheap DB-only check); `?deep=true` bypasses the 60 s probe cache |
+| GET    | `/api/documents`             | List ingested documents                                                  |
+| POST   | `/api/documents`             | Multipart `file` (PDF, ≤ 25 MB): extract, embed, store                   |
+| DELETE | `/api/documents/{id}`        | Delete a document and its chunks                                         |
+| GET    | `/api/conversations`         | List conversations (newest first)                                        |
+| POST   | `/api/conversations`         | Create an empty conversation                                             |
+| GET    | `/api/conversations/{id}`    | Conversation with all messages + sources                                 |
+| DELETE | `/api/conversations/{id}`    | Delete a conversation and its messages                                   |
+| POST   | `/api/chat`                  | `{conversation_id?: number, message: string}` → SSE stream               |
 
 SSE events from `POST /api/chat`:
 
@@ -129,7 +134,7 @@ Interactive docs: <http://localhost:8001/docs>.
 | `DATABASE_URL`           | `postgresql+asyncpg://klh:klh@localhost:5433/klh`      | Matches `docker-compose.yml`                 |
 | `DATA_DIR`               | `../data` (resolved to `problem-1/data`)               | PDFs + `uploads/`                            |
 | `API_PORT`               | `8001`                                                 | Used by `python -m app.main`                 |
-| `CORS_ORIGINS`           | `http://localhost:3000,http://127.0.0.1:3000`          | Comma separated                             |
+| `CORS_ORIGINS`           | `http://localhost:3000,http://127.0.0.1:3000`          | Comma separated                              |
 | `CHUNK_MAX_CHARS` / `CHUNK_OVERLAP_CHARS` | `950` / `130`                         | Re-ingest after changing                    |
 | `VECTOR_CANDIDATES` / `KEYWORD_CANDIDATES` / `TOP_K` | `20` / `20` / `8`       | Retrieval tuning                             |
 | `HISTORY_MAX_MESSAGES`   | `8`                                                    | Previous messages sent to Gemini as history  |
@@ -143,11 +148,15 @@ cd backend
 uv run pytest
 ```
 
-## Notes / limits (base scope)
+## Notes / limits
 
-- No auth, no styling, single handbook domain; Markdown is rendered as plain text (`pre-wrap`).
+- No authentication; single handbook domain. The UI is a single chat page (conversation history,
+  streamed answers, sources and clickable `[p. N]` citations, light/dark theme).
+- Ingestion chunking is tuned to this handbook's typography (font sizes, heading styles); other
+  PDFs with different layouts may chunk poorly.
 - Text PDFs only — scanned/image PDFs are rejected by the extractor.
-- Free-tier Gemini keys can return `429`/`503`; calls are retried with backoff before failing.
+- Free-tier Gemini keys can return `429`/`503`; calls are retried with backoff before failing. The
+  UI header polls a DB-only health check (`?ai=false`), so it does not consume Gemini quota.
 - The `gemini-helium` model is listed for this key's tier but returned quota errors, so
   `gemini-3.8-flash` is the default.
 - `.env` files are gitignored and hold the API key; never commit them.
