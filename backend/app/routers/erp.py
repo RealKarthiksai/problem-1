@@ -4,6 +4,7 @@ Security & safety guarantees:
 - The CAPTCHA image is NEVER analyzed by OCR, vision AI, or any automated solver.
   It is forwarded verbatim as base64 PNG to the user, who reads and types it themselves.
 - Credentials are never logged, never saved to the database, and never sent to any LLM.
+- Each login session is isolated by `session_id` so two tabs never kill each other's browser.
 - The headless Chromium browser closes immediately after reading the relevant pages.
 - Extracted page text is held strictly in process memory until cleared/re-synced.
 """
@@ -14,6 +15,7 @@ import asyncio
 import base64
 import logging
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -27,6 +29,8 @@ logger = logging.getLogger("klh.erp")
 
 ERP_BASE_URL = "https://newerp.kluniversity.in/"
 ERP_HOST = urlparse(ERP_BASE_URL).netloc
+SESSION_TTL_SECONDS = 300.0  # clean up abandoned login browsers after 5 minutes
+MAX_ACTIVE_SESSIONS = 4
 
 RELEVANT_KEYWORDS = (
     "attendance",
@@ -52,14 +56,7 @@ RELEVANT_KEYWORDS = (
 )
 SKIP_KEYWORDS = ("logout", "signout", "sign out", "delete", "pay now", "payment", "change password")
 
-_erp_lock = asyncio.Lock()
-_login_ctx: dict[str, Any] = {
-    "session_id": None,
-    "playwright": None,
-    "browser": None,
-    "context": None,
-    "page": None,
-}
+_erp_sessions: dict[str, dict[str, Any]] = {}
 _erp_snapshot: dict[str, Any] = {
     "connected": False,
     "pages": [],       # list[{"title": str, "url": str, "text": str}]
@@ -94,17 +91,32 @@ def _clean_text(text: str, limit: int = 4000) -> str:
     return joined[:limit]
 
 
-async def _close_login_browser() -> None:
+async def _close_session(session_id: str) -> None:
+    ctx = _erp_sessions.pop(session_id, None)
+    if not ctx:
+        return
     for key, method in (("context", "close"), ("browser", "close"), ("playwright", "stop")):
-        obj = _login_ctx.get(key)
-        _login_ctx[key] = None
+        obj = ctx.get(key)
+        ctx[key] = None
         if obj is not None:
             try:
                 await getattr(obj, method)()
             except Exception:
                 pass
-    _login_ctx["session_id"] = None
-    _login_ctx["page"] = None
+
+
+async def _prune_stale_sessions() -> None:
+    now = time.monotonic()
+    expired = [
+        sid for sid, ctx in _erp_sessions.items()
+        if now - float(ctx.get("created_at", now)) > SESSION_TTL_SECONDS
+    ]
+    for sid in expired:
+        await _close_session(sid)
+    # Keep memory bounded
+    while len(_erp_sessions) >= MAX_ACTIVE_SESSIONS:
+        oldest_sid = min(_erp_sessions, key=lambda s: float(_erp_sessions[s].get("created_at", 0)))
+        await _close_session(oldest_sid)
 
 
 async def _capture_captcha_b64(page) -> str:
@@ -114,7 +126,6 @@ async def _capture_captcha_b64(page) -> str:
         await locator.wait_for(state="visible", timeout=10000)
         png_bytes = await locator.screenshot(type="png")
     except Exception:
-        # Fallback: screenshot the login form card so the user can still see the code
         form_loc = page.locator("#login-form")
         png_bytes = await form_loc.screenshot(type="png")
     return base64.b64encode(png_bytes).decode("ascii")
@@ -158,11 +169,9 @@ async def _read_relevant_erp_pages(page, max_pages: int = 8) -> list[dict[str, s
         if text:
             results.append({"title": title, "url": url, "text": text})
 
-    # 1. Capture the landing dashboard right after login
     await asyncio.sleep(0.8)
     await capture_current("ERP Dashboard")
 
-    # 2. Discover relevant same-origin academic links from the authenticated DOM
     try:
         raw_links: list[dict[str, str]] = await page.evaluate(
             """() => Array.from(document.querySelectorAll('a[href]')).map(a => ({
@@ -192,7 +201,6 @@ async def _read_relevant_erp_pages(page, max_pages: int = 8) -> list[dict[str, s
         score = sum(1 for kw in RELEVANT_KEYWORDS if kw in haystack)
         if score <= 0:
             continue
-        # Boost attendance and timetable highest
         if "attendance" in haystack:
             score += 4
         if "timetable" in haystack or "time table" in haystack or "schedule" in haystack:
@@ -206,7 +214,6 @@ async def _read_relevant_erp_pages(page, max_pages: int = 8) -> list[dict[str, s
         try:
             await page.goto(target_url, wait_until="domcontentloaded", timeout=15000)
             await asyncio.sleep(0.5)
-            # If redirected back to login page, stop crawling
             if await _is_login_form_visible(page):
                 break
             await capture_current(label)
@@ -241,7 +248,7 @@ async def erp_status() -> dict[str, Any]:
         "pages_read": [p["title"] for p in _erp_snapshot["pages"]],
         "page_count": len(_erp_snapshot["pages"]),
         "synced_at": _erp_snapshot["synced_at"],
-        "login_open": _login_ctx["page"] is not None,
+        "login_open": len(_erp_sessions) > 0,
     }
 
 
@@ -255,65 +262,66 @@ async def erp_start(payload: ErpStartRequest | None = None) -> dict[str, Any]:
             detail="Playwright is only available on the local backend environment.",
         ) from exc
 
-    async with _erp_lock:
-        await _close_login_browser()
-        pw = await async_playwright().start()
+    await _prune_stale_sessions()
+    pw = await async_playwright().start()
+    try:
+        browser = await pw.chromium.launch(headless=True)
+        context = await browser.new_context(viewport={"width": 1280, "height": 840})
+        page = await context.new_page()
+        await page.goto(ERP_BASE_URL, wait_until="domcontentloaded", timeout=25000)
+
+        await page.locator("#loginFormCaptcha-image").wait_for(state="visible", timeout=15000)
+        await asyncio.sleep(0.35)
+
+        if payload and payload.username.strip():
+            await page.locator("#loginFormUserNameID").fill(payload.username.strip())
+        if payload and payload.password:
+            await page.locator("#loginFormPasswordID").fill(payload.password)
+
+        captcha_b64 = await _capture_captcha_b64(page)
+        session_id = uuid.uuid4().hex[:16]
+
+        _erp_sessions[session_id] = {
+            "playwright": pw,
+            "browser": browser,
+            "context": context,
+            "page": page,
+            "lock": asyncio.Lock(),
+            "created_at": time.monotonic(),
+        }
+
+        mfa_visible = False
         try:
-            browser = await pw.chromium.launch(headless=True)
-            context = await browser.new_context(viewport={"width": 1280, "height": 840})
-            page = await context.new_page()
-            await page.goto(ERP_BASE_URL, wait_until="domcontentloaded", timeout=25000)
+            mfa_visible = await page.locator("#loginFormQRCodeID").is_visible(timeout=400)
+        except Exception:
+            pass
 
-            # Wait briefly for CAPTCHA image to render
-            await page.locator("#loginFormCaptcha-image").wait_for(state="visible", timeout=15000)
-            await asyncio.sleep(0.35)
-
-            if payload and payload.username.strip():
-                await page.locator("#loginFormUserNameID").fill(payload.username.strip())
-            if payload and payload.password:
-                await page.locator("#loginFormPasswordID").fill(payload.password)
-
-            captcha_b64 = await _capture_captcha_b64(page)
-            session_id = uuid.uuid4().hex[:16]
-
-            _login_ctx.update(
-                session_id=session_id,
-                playwright=pw,
-                browser=browser,
-                context=context,
-                page=page,
-            )
-
-            mfa_visible = False
-            try:
-                mfa_visible = await page.locator("#loginFormQRCodeID").is_visible(timeout=400)
-            except Exception:
-                pass
-
-            return {
-                "status": "awaiting_captcha",
-                "session_id": session_id,
-                "captcha_image_b64": captcha_b64,
-                "mfa_required": mfa_visible,
-            }
-        except Exception as exc:
-            await pw.stop()
-            raise HTTPException(
-                status_code=502,
-                detail=f"Could not open KLH ERP login page: {exc}",
-            ) from exc
+        return {
+            "status": "awaiting_captcha",
+            "session_id": session_id,
+            "captcha_image_b64": captcha_b64,
+            "mfa_required": mfa_visible,
+        }
+    except Exception as exc:
+        await pw.stop()
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not open KLH ERP login page: {exc}",
+        ) from exc
 
 
 @router.post("/refresh")
 async def erp_refresh(payload: ErpSessionRequest) -> dict[str, Any]:
-    async with _erp_lock:
-        page = _login_ctx.get("page")
-        if page is None or _login_ctx.get("session_id") != payload.session_id:
-            raise HTTPException(status_code=404, detail="ERP login session expired. Please reopen.")
+    ctx = _erp_sessions.get(payload.session_id)
+    if not ctx:
+        raise HTTPException(status_code=404, detail="ERP login session expired. Please reopen.")
+    async with ctx["lock"]:
+        page = ctx["page"]
         try:
             await page.locator("#loginFormCaptcha-image").click(timeout=5000)
             await asyncio.sleep(0.75)
             captcha_b64 = await _capture_captcha_b64(page)
+            ctx["created_at"] = time.monotonic()
             return {
                 "status": "awaiting_captcha",
                 "session_id": payload.session_id,
@@ -325,11 +333,12 @@ async def erp_refresh(payload: ErpSessionRequest) -> dict[str, Any]:
 
 @router.post("/submit")
 async def erp_submit(payload: ErpSubmitRequest) -> dict[str, Any]:
-    async with _erp_lock:
-        page = _login_ctx.get("page")
-        if page is None or _login_ctx.get("session_id") != payload.session_id:
-            raise HTTPException(status_code=404, detail="ERP login session expired. Please reopen.")
+    ctx = _erp_sessions.get(payload.session_id)
+    if not ctx:
+        raise HTTPException(status_code=404, detail="ERP login session expired. Please reopen.")
 
+    async with ctx["lock"]:
+        page = ctx["page"]
         try:
             await page.locator("#loginFormUserNameID").fill(payload.username.strip())
             await page.locator("#loginFormPasswordID").fill(payload.password)
@@ -350,13 +359,17 @@ async def erp_submit(payload: ErpSubmitRequest) -> dict[str, Any]:
 
             still_login = await _is_login_form_visible(page)
             if still_login:
-                err_msg = await _extract_login_error(page) or "Login failed — please check the code and credentials."
+                err_msg = (
+                    await _extract_login_error(page)
+                    or "Login failed — please check the code and credentials."
+                )
                 mfa_visible = False
                 try:
                     mfa_visible = await mfa_loc.is_visible(timeout=400)
                 except Exception:
                     pass
                 captcha_b64 = await _capture_captcha_b64(page)
+                ctx["created_at"] = time.monotonic()
                 return {
                     "status": "awaiting_captcha",
                     "session_id": payload.session_id,
@@ -365,12 +378,11 @@ async def erp_submit(payload: ErpSubmitRequest) -> dict[str, Any]:
                     "mfa_required": mfa_visible,
                 }
 
-            # Login succeeded — read relevant academic pages, then close browser immediately!
             pages = await _read_relevant_erp_pages(page, max_pages=8)
             synced_at = datetime.now(timezone.utc).isoformat()
             _erp_snapshot.update(connected=True, pages=pages, synced_at=synced_at)
 
-            await _close_login_browser()
+            await _close_session(payload.session_id)
             return {
                 "status": "connected",
                 "pages_read": [p["title"] for p in pages],
@@ -380,7 +392,7 @@ async def erp_submit(payload: ErpSubmitRequest) -> dict[str, Any]:
         except HTTPException:
             raise
         except Exception as exc:
-            await _close_login_browser()
+            await _close_session(payload.session_id)
             raise HTTPException(
                 status_code=502,
                 detail=f"ERP sign-in failed unexpectedly: {exc}",
@@ -389,7 +401,7 @@ async def erp_submit(payload: ErpSubmitRequest) -> dict[str, Any]:
 
 @router.delete("/session")
 async def erp_disconnect() -> dict[str, Any]:
-    async with _erp_lock:
-        await _close_login_browser()
-        _erp_snapshot.update(connected=False, pages=[], synced_at=None)
+    for sid in list(_erp_sessions.keys()):
+        await _close_session(sid)
+    _erp_snapshot.update(connected=False, pages=[], synced_at=None)
     return {"status": "disconnected"}

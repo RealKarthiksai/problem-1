@@ -193,7 +193,7 @@ export const AIAssistantOrb: React.FC<AIAssistantOrbProps> = ({
         tiltSpring.current = stepSpring(tiltSpring.current, desiredTilt, dt, 120, 14);
         pokeSpring.current = stepSpring(pokeSpring.current, 0, dt, 260, 12);
 
-        // 5 distinct cycling idle animations when chilling in idle state!
+        // 10 distinct cycling idle animations when chilling in idle state!
         let bobX = 0;
         let bobY = Math.sin((elapsed * Math.PI * 2) / meta.floatSpeedSec) * meta.floatAmpPx;
         let idleTiltExtra = 0;
@@ -203,7 +203,7 @@ export const AIAssistantOrb: React.FC<AIAssistantOrbProps> = ({
         let idleLookY = 0;
 
         if (state === 'idle') {
-          const cycleSlot = Math.floor(elapsed / 6.5) % 5;
+          const cycleSlot = Math.floor(elapsed / 6.5) % 10;
           const localT = elapsed % 6.5;
 
           if (cycleSlot === 0) {
@@ -229,13 +229,42 @@ export const AIAssistantOrb: React.FC<AIAssistantOrbProps> = ({
             bobX = Math.sin(localT * 1.55) * 9.5;
             bobY = Math.sin(localT * 3.1) * 4.8;
             idleTiltExtra = Math.cos(localT * 1.55) * 5.5;
-          } else {
+          } else if (cycleSlot === 4) {
             // 5. spin_hop — energetic cute tilt-hop wobble
             const pulse = Math.max(0, Math.sin(localT * 2.6));
             bobY = -pulse * 9;
             idleTiltExtra = Math.sin(localT * 5.2) * 10 * pulse;
             idleScaleX = pulse * 0.04;
             idleScaleY = pulse * 0.04;
+          } else if (cycleSlot === 5) {
+            // 6. jelly_wobble — squishy alternating squash & stretch
+            const w = Math.sin(localT * 5.5) * Math.exp(-((localT % 2.2) * 0.9));
+            idleScaleX = w * 0.07;
+            idleScaleY = -w * 0.07;
+            bobY = Math.sin((elapsed * Math.PI * 2) / 3.6) * 4;
+          } else if (cycleSlot === 6) {
+            // 7. look_around — eyes scan left, right and up while head follows slightly
+            const scan = Math.sin(localT * 1.3);
+            idleLookX = scan * 5.5;
+            idleLookY = Math.sin(localT * 0.65) * -2.5;
+            idleTiltExtra = scan * 3.5;
+            bobY = Math.sin((elapsed * Math.PI * 2) / 4.4) * 4;
+          } else if (cycleSlot === 7) {
+            // 8. shimmy — quick happy side-to-side dance
+            bobX = Math.sin(localT * 9) * 4.5;
+            bobY = -Math.abs(Math.sin(localT * 4.5)) * 3;
+            idleTiltExtra = Math.sin(localT * 9) * 5;
+          } else if (cycleSlot === 8) {
+            // 9. stretch_up — slow rise tall, hold, then settle back
+            const rise = Math.sin(Math.min(localT / 6.5, 1) * Math.PI);
+            idleScaleY = rise * 0.07;
+            idleScaleX = -rise * 0.04;
+            bobY = -rise * 7;
+          } else {
+            // 10. lazy_roll — slow sleepy roll side to side with a drift
+            bobX = Math.sin(localT * 0.9) * 6;
+            idleTiltExtra = Math.sin(localT * 0.9) * 13;
+            bobY = Math.sin((elapsed * Math.PI * 2) / 5.2) * 3.5;
           }
         }
 
