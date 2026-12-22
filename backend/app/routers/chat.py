@@ -9,7 +9,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 
-from ..ai.gemini import GeminiError, stream_chat
+from ..ai.gemini import GeminiError, stream_chat as gemini_stream_chat
+from ..ai.openrouter import OpenRouterError, stream_chat as openrouter_stream_chat
 from ..config import get_settings
 from ..db import SessionLocal
 from ..models import Chunk, Conversation, Message
@@ -100,7 +101,12 @@ async def chat(payload: ChatRequest) -> StreamingResponse:
                 yield _sse("token", {"text": answer})
             else:
                 prompt = build_user_prompt(question, retrieved)
-                async for piece in stream_chat(SYSTEM_INSTRUCTION, history, prompt):
+                chat_iter = (
+                    openrouter_stream_chat(SYSTEM_INSTRUCTION, history, prompt)
+                    if settings.openrouter_api_key
+                    else gemini_stream_chat(SYSTEM_INSTRUCTION, history, prompt)
+                )
+                async for piece in chat_iter:
                     answer += piece
                     yield _sse("token", {"text": piece})
 
@@ -123,7 +129,7 @@ async def chat(payload: ChatRequest) -> StreamingResponse:
                 "done",
                 {"conversation_id": conversation_id, "message_id": assistant_message_id},
             )
-        except GeminiError as exc:
+        except (GeminiError, OpenRouterError) as exc:
             yield _sse("error", {"error": str(exc), "conversation_id": conversation_id})
         except Exception as exc:  # noqa: BLE001
             yield _sse(

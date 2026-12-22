@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AsciiBackdrop } from "@/components/AsciiBackdrop";
@@ -10,9 +11,13 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconCopy,
+  IconFileText,
   IconMenu,
-  IconPlus,
+  IconMoon,
+  IconPanelLeft,
   IconSearch,
+  IconSquarePen,
+  IconSun,
   IconTrash,
   IconX,
 } from "@/components/Icons";
@@ -28,7 +33,7 @@ type UiMessage = {
 };
 
 export default function ChatPage() {
-  const { theme } = useAppTheme();
+  const { theme, toggleTheme } = useAppTheme();
   const orb = useOrbController({
     initialState: "idle",
     completedReturnMs: 2600,
@@ -37,6 +42,9 @@ export default function ChatPage() {
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
@@ -52,6 +60,7 @@ export default function ChatPage() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -212,95 +221,260 @@ export default function ChatPage() {
     }, 2200);
   };
 
+  const toggleSearch = () => {
+    setSearchOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        window.setTimeout(() => searchInputRef.current?.focus(), 20);
+      } else {
+        setSearchQuery("");
+      }
+      return next;
+    });
+  };
+
+  const askHandbookTip = () => {
+    setSidebarOpen(false);
+    setInput("Summarize the attendance, grading, and promotion rules from the handbook.");
+    window.setTimeout(() => textareaRef.current?.focus(), 20);
+  };
+
   const hasMessages = messages.length > 0;
 
   return (
-    <div className="chat-shell">
+    <div className={`chat-shell ${sidebarCollapsed ? "chat-shell--collapsed" : ""}`}>
+      <AsciiBackdrop theme={theme} subtle={hasMessages} />
       <aside
         className={`chat-sidebar ${sidebarOpen ? "chat-sidebar--open" : ""}`}
         aria-label="Conversation history"
       >
-        <div className="sidebar-head">
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
-            onClick={newChat}
-            disabled={sending}
-          >
-            <IconPlus size={14} />
-            New chat
-          </button>
-          <div className="sidebar-search-wrap">
-            <span className="sidebar-search-icon">
-              <IconSearch size={13} />
-            </span>
-            <input
-              type="search"
-              className="sidebar-search"
-              placeholder="Search conversations…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search conversations"
+        {/* Top brand bar: logo on left, search + collapse on right */}
+        <div className="sb-topbar">
+          <Link href="/chat" className="sb-brand" onClick={newChat} aria-label="KLH Handbook AI home">
+            <img
+              src="/klh-mark-light.png"
+              alt="KLH University"
+              width={64}
+              height={19}
+              className="brand-logo-img brand-logo-light"
             />
+            <img
+              src="/klh-mark-dark.png"
+              alt="KLH University"
+              width={64}
+              height={19}
+              className="brand-logo-img brand-logo-dark"
+              aria-hidden="true"
+            />
+          </Link>
+          <div className="sb-topbar-actions">
+            <button
+              type="button"
+              className={`sb-icon-btn ${searchOpen ? "sb-icon-btn--active" : ""}`}
+              onClick={toggleSearch}
+              title="Search chats"
+              aria-label="Search chats"
+              aria-pressed={searchOpen}
+            >
+              <IconSearch size={17} />
+            </button>
+            <button
+              type="button"
+              className="sb-icon-btn sb-collapse-btn"
+              onClick={() => setSidebarCollapsed(true)}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <IconPanelLeft size={17} />
+            </button>
+            <button
+              type="button"
+              className="sb-icon-btn sb-close-mobile"
+              onClick={() => setSidebarOpen(false)}
+              title="Close sidebar"
+              aria-label="Close sidebar"
+            >
+              <IconX size={17} />
+            </button>
           </div>
         </div>
 
-        <div className="sidebar-label">History</div>
-        <div className="conv-list">
-          {filteredConversations.length === 0 ? (
-            <div style={{ padding: "8px 10px", fontSize: 12, color: "var(--ink-4)" }}>
-              {searchQuery ? "No matching conversations." : "No conversations yet."}
+        {/* Inline search input (shown when search icon is toggled) */}
+        {searchOpen && (
+          <div className="sb-search-wrap">
+            <div className="sidebar-search-wrap">
+              <span className="sidebar-search-icon">
+                <IconSearch size={14} />
+              </span>
+              <input
+                ref={searchInputRef}
+                type="search"
+                className="sidebar-search"
+                placeholder="Search chats…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search conversations"
+              />
             </div>
-          ) : (
-            filteredConversations.map((conv) => (
-              <div
-                key={conv.id}
-                className={`conv-row ${activeId === conv.id ? "conv-row--active" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="conv-open"
-                  onClick={() => void openConversation(conv.id)}
-                  disabled={sending}
-                >
-                  <span className="conv-title">{conv.title}</span>
-                  <span className="conv-date">
-                    {new Date(conv.updated_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="conv-del"
-                  onClick={() => void removeConversation(conv.id)}
-                  disabled={sending}
-                  aria-label={`Delete ${conv.title}`}
-                  title="Delete conversation"
-                >
-                  <IconTrash size={13} />
-                </button>
+          </div>
+        )}
+
+        {/* Primary Menu (kept minimal: New chat + Handbook) */}
+        <nav className="sb-menu" aria-label="Sidebar menu">
+          <button
+            type="button"
+            className={`sb-menu-item sb-menu-item--new ${activeId === null && !searchOpen ? "sb-menu-item--active" : ""}`}
+            onClick={newChat}
+            disabled={sending}
+          >
+            <IconSquarePen size={16} />
+            <span className="sb-menu-text">New chat</span>
+          </button>
+
+          <button
+            type="button"
+            className="sb-menu-item"
+            onClick={askHandbookTip}
+            disabled={sending}
+          >
+            <IconFileText size={16} />
+            <span className="sb-menu-text">Handbook</span>
+          </button>
+        </nav>
+
+        {/* Scrollable Recents list */}
+        <div className="sb-scroll">
+          <div className="sb-section-label">Recents</div>
+          <div className="conv-list">
+            {filteredConversations.length === 0 ? (
+              <div className="sb-empty">
+                {searchQuery ? "No matching chats." : "No chats yet."}
               </div>
-            ))
+            ) : (
+              filteredConversations.map((conv) => (
+                <div
+                  key={conv.id}
+                  className={`conv-row ${activeId === conv.id ? "conv-row--active" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="conv-open"
+                    onClick={() => void openConversation(conv.id)}
+                    disabled={sending}
+                  >
+                    <span className="conv-title">{conv.title}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="conv-del"
+                    onClick={() => void removeConversation(conv.id)}
+                    disabled={sending}
+                    aria-label={`Delete ${conv.title}`}
+                    title="Delete conversation"
+                  >
+                    <IconTrash size={13} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Bottom bar: KLH Handbook identity + theme toggle */}
+        <div className="sb-footer">
+          {workspaceOpen && (
+            <div className="sb-ws-popover" role="region" aria-label="Workspace details">
+              <div className="sb-ws-meta-row">
+                <span>Source</span>
+                <span className="mono">Academic PDF</span>
+              </div>
+              <div className="sb-ws-meta-row">
+                <span>Citations</span>
+                <span className="mono">Page-linked</span>
+              </div>
+              <div className="sb-ws-meta-row">
+                <span>Chats</span>
+                <span className="mono">{conversations.length}</span>
+              </div>
+            </div>
           )}
+
+          <div className="sb-footer-row">
+            <button
+              type="button"
+              className="sb-workspace"
+              onClick={() => setWorkspaceOpen((v) => !v)}
+              aria-expanded={workspaceOpen}
+            >
+              <span className="sb-avatar" aria-hidden="true">KL</span>
+              <span className="sb-ws-info">
+                <span className="sb-ws-name">KLH Handbook</span>
+                <span className="sb-ws-sub">B.Tech AI &amp; DS · Y25</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="sb-theme-btn"
+              onClick={toggleTheme}
+              title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+            >
+              {theme === "light" ? <IconMoon size={16} /> : <IconSun size={16} />}
+            </button>
+          </div>
         </div>
       </aside>
 
+      {sidebarOpen && (
+        <div
+          className="sb-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <section className="chat-main">
-        <AsciiBackdrop theme={theme} subtle={hasMessages} />
+        {/* Minimal floating top bar when sidebar is collapsed (desktop) or on mobile */}
+        <div className={`main-topbar ${sidebarCollapsed ? "main-topbar--show" : ""}`}>
+          <button
+            type="button"
+            className="sb-icon-btn main-expand-btn"
+            onClick={() => setSidebarCollapsed(false)}
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+          >
+            <IconPanelLeft size={16} />
+          </button>
+          <button
+            type="button"
+            className="sb-icon-btn mobile-toggle"
+            onClick={() => setSidebarOpen((v) => !v)}
+            title="Open menu"
+            aria-label="Open menu"
+          >
+            <IconMenu size={16} />
+          </button>
+          <img
+            src="/klh-mark-light.png"
+            alt="KLH University"
+            width={60}
+            height={18}
+            className="brand-logo-img brand-logo-light main-topbar-logo"
+          />
+          <img
+            src="/klh-mark-dark.png"
+            alt="KLH University"
+            width={60}
+            height={18}
+            className="brand-logo-img brand-logo-dark main-topbar-logo"
+            aria-hidden="true"
+          />
+          <span className="main-topbar-title">Handbook AI</span>
+        </div>
+
         <div className={`chat-scroll ${!hasMessages ? "chat-scroll--empty" : ""}`}>
           <div className="chat-inner">
-            <button
-              type="button"
-              className="btn btn-sm mobile-toggle"
-              onClick={() => setSidebarOpen((v) => !v)}
-              style={{ alignSelf: "flex-start" }}
-            >
-              {sidebarOpen ? <IconX size={14} /> : <IconMenu size={14} />}
-              History
-            </button>
 
             {error && (
               <div className="alert alert-error" role="alert">

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14141c"/>
+      <stop offset="100%" stop-color="#07070b"/>
+    </linearGradient>
+    <linearGradient id="kGrad" x1="12" y1="12" x2="42" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2353d"/>
+      <stop offset="100%" stop-color="#a80d12"/>
+    </linearGradient>
+    <linearGradient id="prism" x1="46" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00d2e6"/>
+      <stop offset="50%" stop-color="#f2a628"/>
+      <stop offset="100%" stop-color="#e52465"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <!-- Stylized geometric K -->
+  <path d="M13 13H22V28.5L36.5 13H45.5L30.2 29.8L46.5 51H36.6L24.5 34.8L22 37.5V51H13V13Z" fill="url(#kGrad)"/>
+  <!-- Prism accent bar -->
+  <path d="M48 13H53V51H48V13Z" fill="url(#prism)"/>
+</svg>

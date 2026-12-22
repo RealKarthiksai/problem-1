@@ -14,7 +14,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # --- Gemini ---
+    # --- OpenRouter (chat provider when configured) ---
+    openrouter_api_key: str = ""
+    openrouter_chat_model: str = "openai/gpt-4o-mini"
+
+    # --- Gemini (embeddings + fallback chat) ---
     gemini_api_key: str = ""
     gemini_chat_model: str = "gemini-3.8-flash"
     gemini_embedding_model: str = "gemini-embedding-2"

@@ -96,3 +96,32 @@ export const IconCheck = ({ size = 13, className }: IconProps) => (
     <path d="M20 6 9 17l-5-5" />
   </svg>
 );
+
+export const IconPanelLeft = ({ size = 16, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+  </svg>
+);
+
+export const IconChevronsUpDown = ({ size = 14, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <path d="m7 9 5-5 5 5M7 15l5 5 5-5" />
+  </svg>
+);
+
+export const IconHome = ({ size = 15, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <rect x="3" y="3" width="7" height="9" rx="1" />
+    <rect x="14" y="3" width="7" height="5" rx="1" />
+    <rect x="14" y="12" width="7" height="9" rx="1" />
+    <rect x="3" y="16" width="7" height="5" rx="1" />
+  </svg>
+);
+
+export const IconSquarePen = ({ size = 16, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+    <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z" />
+  </svg>
+);

@@ -209,18 +209,18 @@ export const AsciiBackdrop: React.FC<AsciiBackdropProps> = ({
       const logoAlphaScale = subtle
         ? isDark
           ? 0.48
-          : 0.3
+          : 0.36
         : isDark
           ? 0.72
-          : 0.46;
+          : 0.56;
 
       const bgAlphaScale = subtle
         ? isDark
           ? 0.14
-          : 0.08
+          : 0.1
         : isDark
           ? 0.22
-          : 0.13;
+          : 0.16;
 
       for (let r = 0; r < rows; r++) {
         const y = r * cellH + cellH * 0.5;

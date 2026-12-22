@@ -260,14 +260,14 @@ export const ORB_SUIT_PALETTE = {
   silverPin: '#F8ECEC',
 } as const;
 
-/** Soft glossy white-to-KLH-rose-crimson spherical blob palette */
+/** Soft glossy pure-white spherical blob palette */
 export const ORB_BODY_PALETTE = {
   highlight: '#FFFFFF',
-  pearl: '#FFF5F5',
-  lavender: '#F8CFD1',
-  periwinkle: '#EB9BA0',
-  skyBlue: '#C9444B',
-  deepBlue: '#9E0B0F',
+  pearl: '#FFFFFF',
+  lavender: '#FAFAFB',
+  periwinkle: '#F2F3F5',
+  skyBlue: '#E8EAEE',
+  deepBlue: '#D9DDE3',
   eyeDark: '#161316',
   eyeHighlight: 'rgba(255, 255, 255, 0.28)',
 } as const;

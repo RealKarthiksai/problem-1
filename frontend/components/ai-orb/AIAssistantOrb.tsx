@@ -551,14 +551,14 @@ export const AIAssistantOrb: React.FC<AIAssistantOrbProps> = ({
             <path d={blobPath} />
           </clipPath>
 
-          {/* Soft ambient halo glow behind orb (KLH crimson-rose tint) */}
+          {/* Soft ambient halo glow behind orb */}
           <radialGradient id={auraGradId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={meta.accentHex} stopOpacity={meta.glowOpacity * 0.65} />
-            <stop offset="56%" stopColor="#E68B90" stopOpacity={meta.glowOpacity * 0.22} />
-            <stop offset="100%" stopColor="#E68B90" stopOpacity="0" />
+            <stop offset="0%" stopColor={meta.accentHex} stopOpacity={meta.glowOpacity * 0.45} />
+            <stop offset="56%" stopColor="#FFFFFF" stopOpacity={meta.glowOpacity * 0.22} />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </radialGradient>
 
-          {/* Signature glossy pearlescent white -> soft blush -> KLH crimson edge */}
+          {/* Signature glossy pure-white spherical gradient */}
           <radialGradient id={bodyGradId} cx="36%" cy="24%" r="76%">
             <stop offset="0%" stopColor={ORB_BODY_PALETTE.highlight} />
             <stop offset="30%" stopColor={ORB_BODY_PALETTE.pearl} />
@@ -576,9 +576,9 @@ export const AIAssistantOrb: React.FC<AIAssistantOrbProps> = ({
 
           {/* Delicate rim highlight */}
           <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={isLight ? '#D48A8E' : '#FFFFFF'} stopOpacity={isLight ? '0.38' : '0.72'} />
-            <stop offset="50%" stopColor={isLight ? '#C9686E' : '#F8CFD1'} stopOpacity={isLight ? '0.28' : '0.22'} />
-            <stop offset="100%" stopColor={isLight ? '#9E0B0F' : '#EB9BA0'} stopOpacity={isLight ? '0.46' : '0.45'} />
+            <stop offset="0%" stopColor={isLight ? '#E4E4E7' : '#FFFFFF'} stopOpacity={isLight ? '0.6' : '0.85'} />
+            <stop offset="50%" stopColor={isLight ? '#D4D4D8' : '#F4F4F5'} stopOpacity={isLight ? '0.45' : '0.4'} />
+            <stop offset="100%" stopColor={isLight ? '#A1A1AA' : '#E4E4E7'} stopOpacity={isLight ? '0.5' : '0.55'} />
           </linearGradient>
         </defs>
 
