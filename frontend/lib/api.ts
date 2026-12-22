@@ -99,6 +99,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+export type ErpStatus = {
+  connected: boolean;
+  pages_read: string[];
+  page_count: number;
+  synced_at: string | null;
+  login_open: boolean;
+};
+
+export type ErpChallengeResponse = {
+  status: "awaiting_captcha";
+  session_id: string;
+  captcha_image_b64: string;
+  mfa_required?: boolean;
+  error?: string;
+};
+
+export type ErpConnectedResponse = {
+  status: "connected";
+  pages_read: string[];
+  page_count: number;
+  synced_at: string;
+};
+
+export type ErpSubmitResponse = ErpChallengeResponse | ErpConnectedResponse;
+
 export const api = {
   health: ({ ai = true, deep = false }: HealthOptions = {}) => {
     const params = new URLSearchParams();
@@ -111,6 +136,33 @@ export const api = {
   getConversation: (id: number) => request<ConversationDetail>(`/api/conversations/${id}`),
   deleteConversation: (id: number) =>
     request<void>(`/api/conversations/${id}`, { method: "DELETE" }),
+  erpStatus: () => request<ErpStatus>("/api/erp/status"),
+  erpStart: (payload?: { username?: string; password?: string }) =>
+    request<ErpChallengeResponse>("/api/erp/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload ?? {}),
+    }),
+  erpRefresh: (session_id: string) =>
+    request<ErpChallengeResponse>("/api/erp/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id }),
+    }),
+  erpSubmit: (payload: {
+    session_id: string;
+    username: string;
+    password: string;
+    captcha: string;
+    mfa_code?: string;
+  }) =>
+    request<ErpSubmitResponse>("/api/erp/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  erpDisconnect: () =>
+    request<{ status: string }>("/api/erp/session", { method: "DELETE" }),
 };
 
 /** POST /api/chat and dispatch server-sent events until the stream closes. */

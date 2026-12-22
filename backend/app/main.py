@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from .ai.gemini import GeminiError
 from .config import get_settings
 from .db import engine, init_db
-from .routers import chat, conversations, documents, health
+from .routers import chat, conversations, documents, erp, health
 
 logger = logging.getLogger("klh")
 settings = get_settings()
@@ -48,6 +48,7 @@ app.include_router(health.router)
 app.include_router(documents.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)
+app.include_router(erp.router)
 
 
 @app.exception_handler(GeminiError)

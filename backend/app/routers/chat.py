@@ -17,6 +17,7 @@ from ..models import Chunk, Conversation, Message
 from ..rag.prompt import SYSTEM_INSTRUCTION, build_user_prompt
 from ..rag.retrieve import retrieve
 from ..schemas import ChatRequest
+from .erp import get_erp_context_text
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -96,11 +97,12 @@ async def chat(payload: ChatRequest) -> StreamingResponse:
         )
         answer = ""
         try:
-            if not retrieved:
+            erp_context = get_erp_context_text()
+            if not retrieved and not erp_context:
                 answer = NO_ANSWER_TEXT
                 yield _sse("token", {"text": answer})
             else:
-                prompt = build_user_prompt(question, retrieved)
+                prompt = build_user_prompt(question, retrieved, erp_context=erp_context)
                 chat_iter = (
                     openrouter_stream_chat(SYSTEM_INSTRUCTION, history, prompt)
                     if settings.openrouter_api_key

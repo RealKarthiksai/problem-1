@@ -12,6 +12,7 @@ import {
   IconChevronRight,
   IconCopy,
   IconFileText,
+  IconLock,
   IconMenu,
   IconMoon,
   IconPanelLeft,
@@ -21,9 +22,14 @@ import {
   IconTrash,
   IconX,
 } from "@/components/Icons";
+import { ErpLoginWidget } from "@/components/ErpLoginWidget";
 import { MessageContent } from "@/components/MessageContent";
+import { PasswordVault } from "@/components/PasswordVault";
 import { useAppTheme } from "@/components/ThemeProvider";
-import { api, streamChat, type Conversation, type Source } from "@/lib/api";
+import { api, streamChat, type Conversation, type ErpStatus, type Source } from "@/lib/api";
+
+const PERSONAL_ERP_QUERY_RE =
+  /\b(my|mine)\s+(attendance|timetable|time\s*table|schedule|next\s+period|period|class|classes|marks|grades?|cgpa|sgpa|results?|hall\s*ticket|fees?|due|dues|courses?|backlogs?|credits?|profile|mentor)\b|\bnext\s+period\b/i;
 
 type UiMessage = {
   id: number | string;
@@ -43,6 +49,11 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [vaultCount, setVaultCount] = useState(0);
+  const [erpStatus, setErpStatus] = useState<ErpStatus | null>(null);
+  const [erpModalOpen, setErpModalOpen] = useState(false);
+  const [pendingErpQuestion, setPendingErpQuestion] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -72,6 +83,10 @@ export default function ChatPage() {
 
   useEffect(() => {
     void refreshConversations();
+    api
+      .erpStatus()
+      .then(setErpStatus)
+      .catch(() => setErpStatus(null));
   }, [refreshConversations]);
 
   useEffect(() => {
@@ -143,9 +158,16 @@ export default function ChatPage() {
     }
   };
 
-  const send = async (overrideText?: string) => {
+  const send = async (overrideText?: string, skipErpPrompt = false) => {
     const text = (overrideText ?? input).trim();
     if (!text || sending) return;
+
+    // Auto-open compact inline ERP login modal when asking for personal data while disconnected
+    if (!skipErpPrompt && !erpStatus?.connected && PERSONAL_ERP_QUERY_RE.test(text)) {
+      setPendingErpQuestion(text);
+      setErpModalOpen(true);
+      return;
+    }
 
     const tempUserId = `tmp-u-${Date.now()}`;
     const tempAssistantId = `tmp-a-${Date.now()}`;
@@ -340,44 +362,61 @@ export default function ChatPage() {
             <IconFileText size={16} />
             <span className="sb-menu-text">Handbook</span>
           </button>
+
+          <button
+            type="button"
+            className={`sb-menu-item ${vaultOpen ? "sb-menu-item--active" : ""}`}
+            onClick={() => setVaultOpen((v) => !v)}
+            aria-expanded={vaultOpen}
+          >
+            <IconLock size={16} />
+            <span className="sb-menu-text">Passwords</span>
+            {vaultCount > 0 && <span className="sb-count-badge">{vaultCount}</span>}
+          </button>
         </nav>
 
-        {/* Scrollable Recents list */}
+        {/* Scrollable compartment: Recents OR Passwords Vault */}
         <div className="sb-scroll">
-          <div className="sb-section-label">Recents</div>
-          <div className="conv-list">
-            {filteredConversations.length === 0 ? (
-              <div className="sb-empty">
-                {searchQuery ? "No matching chats." : "No chats yet."}
+          {vaultOpen ? (
+            <PasswordVault onCountChange={setVaultCount} />
+          ) : (
+            <>
+              <div className="sb-section-label">Recents</div>
+              <div className="conv-list">
+                {filteredConversations.length === 0 ? (
+                  <div className="sb-empty">
+                    {searchQuery ? "No matching chats." : "No chats yet."}
+                  </div>
+                ) : (
+                  filteredConversations.map((conv) => (
+                    <div
+                      key={conv.id}
+                      className={`conv-row ${activeId === conv.id ? "conv-row--active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="conv-open"
+                        onClick={() => void openConversation(conv.id)}
+                        disabled={sending}
+                      >
+                        <span className="conv-title">{conv.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="conv-del"
+                        onClick={() => void removeConversation(conv.id)}
+                        disabled={sending}
+                        aria-label={`Delete ${conv.title}`}
+                        title="Delete conversation"
+                      >
+                        <IconTrash size={13} />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
-            ) : (
-              filteredConversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`conv-row ${activeId === conv.id ? "conv-row--active" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className="conv-open"
-                    onClick={() => void openConversation(conv.id)}
-                    disabled={sending}
-                  >
-                    <span className="conv-title">{conv.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="conv-del"
-                    onClick={() => void removeConversation(conv.id)}
-                    disabled={sending}
-                    aria-label={`Delete ${conv.title}`}
-                    title="Delete conversation"
-                  >
-                    <IconTrash size={13} />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+            </>
+          )}
         </div>
 
         {/* Bottom bar: KLH Handbook identity + theme toggle */}
@@ -412,16 +451,6 @@ export default function ChatPage() {
                 <span className="sb-ws-sub">B.Tech AI &amp; DS · Y25</span>
               </span>
             </button>
-
-            <button
-              type="button"
-              className="sb-theme-btn"
-              onClick={toggleTheme}
-              title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-            >
-              {theme === "light" ? <IconMoon size={16} /> : <IconSun size={16} />}
-            </button>
           </div>
         </div>
       </aside>
@@ -435,6 +464,25 @@ export default function ChatPage() {
       )}
 
       <section className="chat-main">
+        {/* Top-right compact theme switch */}
+        <button
+          type="button"
+          className={`theme-toggle ${theme === "dark" ? "theme-toggle--dark" : ""}`}
+          onClick={toggleTheme}
+          role="switch"
+          aria-checked={theme === "dark"}
+          aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+        >
+          <span className="theme-toggle-thumb" aria-hidden="true" />
+          <span className="theme-toggle-slot theme-toggle-sun" aria-hidden="true">
+            <IconSun size={13} />
+          </span>
+          <span className="theme-toggle-slot theme-toggle-moon" aria-hidden="true">
+            <IconMoon size={13} />
+          </span>
+        </button>
+
         {/* Minimal floating top bar when sidebar is collapsed (desktop) or on mobile */}
         <div className={`main-topbar ${sidebarCollapsed ? "main-topbar--show" : ""}`}>
           <button
@@ -659,9 +707,34 @@ export default function ChatPage() {
             />
 
             <div className="composer-bar">
-              <span className="composer-hint">
-                Enter to send · Shift+Enter for a new line
-              </span>
+              <div className="composer-erp-row">
+                {erpStatus?.connected ? (
+                  <button
+                    type="button"
+                    className="erp-pill erp-pill--on"
+                    onClick={() => void api.erpDisconnect().then(() => setErpStatus({ connected: false, pages_read: [], page_count: 0, synced_at: null, login_open: false }))}
+                    title={`Synced pages: ${erpStatus.pages_read.join(", ")}. Click to disconnect.`}
+                  >
+                    <span className="dot dot--ok" />
+                    ERP synced · {erpStatus.page_count} pages
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="erp-pill"
+                    onClick={() => {
+                      setPendingErpQuestion(null);
+                      setErpModalOpen(true);
+                    }}
+                  >
+                    <IconLock size={11} />
+                    Connect ERP
+                  </button>
+                )}
+                <span className="composer-hint">
+                  Enter to send · Shift+Enter for a new line
+                </span>
+              </div>
               <div className="composer-actions">
                 <button
                   type="submit"
@@ -677,6 +750,32 @@ export default function ChatPage() {
           </form>
         </div>
       </section>
+
+      {/* Compact inline human-in-the-loop ERP Login & CAPTCHA modal */}
+      <ErpLoginWidget
+        open={erpModalOpen}
+        pendingQuestion={pendingErpQuestion}
+        onClose={() => {
+          setErpModalOpen(false);
+          setPendingErpQuestion(null);
+        }}
+        onOrbState={(s) => orb.setState(s)}
+        onConnected={(info) => {
+          setErpStatus({
+            connected: true,
+            pages_read: info.pages_read,
+            page_count: info.page_count,
+            synced_at: info.synced_at,
+            login_open: false,
+          });
+          setErpModalOpen(false);
+          const q = pendingErpQuestion;
+          setPendingErpQuestion(null);
+          if (q) {
+            void send(q, true);
+          }
+        }}
+      />
 
       {/* Cursor-following mascot */}
       <CursorBlobPet

@@ -125,3 +125,31 @@ export const IconSquarePen = ({ size = 16, className }: IconProps) => (
     <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z" />
   </svg>
 );
+
+export const IconLock = ({ size = 16, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);
+
+export const IconEye = ({ size = 14, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+export const IconEyeOff = ({ size = 14, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <path d="M10.7 5.6A9.5 9.5 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.5 3.3M6.6 6.7C4.2 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1" />
+    <path d="m3 3 18 18" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </svg>
+);
+
+export const IconExternalLink = ({ size = 12, className }: IconProps) => (
+  <svg {...svgBase(size, className)}>
+    <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+  </svg>
+);
