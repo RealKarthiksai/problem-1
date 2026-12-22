@@ -163,10 +163,16 @@ export default function ChatPage() {
     if (!text || sending) return;
 
     // Auto-open compact inline ERP login modal when asking for personal data while disconnected
-    if (!skipErpPrompt && !erpStatus?.connected && PERSONAL_ERP_QUERY_RE.test(text)) {
-      setPendingErpQuestion(text);
-      setErpModalOpen(true);
-      return;
+    if (!skipErpPrompt && PERSONAL_ERP_QUERY_RE.test(text)) {
+      // Re-check live: the backend keeps the ERP snapshot in memory only, so a
+      // restart drops it while this page still shows the old "synced" badge.
+      const live = await api.erpStatus().catch(() => null);
+      setErpStatus(live);
+      if (!live?.connected) {
+        setPendingErpQuestion(text);
+        setErpModalOpen(true);
+        return;
+      }
     }
 
     const tempUserId = `tmp-u-${Date.now()}`;

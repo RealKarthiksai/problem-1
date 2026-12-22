@@ -5,24 +5,24 @@
 
 :root,
 :root[data-theme="light"] {
-  --bg: #eef0f6;
-  --bg-subtle: #e7eaf2;
-  --bg-canvas: #f3f5fa;
+  --bg: #f7f4ef;
+  --bg-subtle: #f1ede6;
+  --bg-canvas: #faf8f4;
   --bg-ambient:
-    radial-gradient(62% 52% at 14% 8%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 70%),
-    radial-gradient(48% 46% at 88% 12%, rgba(216, 178, 184, 0.2) 0%, rgba(216, 178, 184, 0) 72%),
-    radial-gradient(56% 52% at 80% 96%, rgba(190, 212, 232, 0.28) 0%, rgba(190, 212, 232, 0) 70%),
-    linear-gradient(160deg, #f2f4f9 0%, #eaeef5 52%, #e6eaf2 100%);
+    radial-gradient(60% 50% at 12% 6%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(44% 40% at 90% 8%, rgba(168, 16, 20, 0.05) 0%, rgba(168, 16, 20, 0) 70%),
+    radial-gradient(60% 50% at 80% 100%, rgba(214, 196, 170, 0.22) 0%, rgba(214, 196, 170, 0) 70%),
+    linear-gradient(170deg, #faf8f4 0%, #f5f1ea 60%, #f1ece4 100%);
   --surface: #ffffff;
-  --surface-hover: #f3f5f9;
-  --surface-active: #e9edf4;
-  --surface-glass: rgba(248, 250, 254, 0.68);
+  --surface-hover: #f5f1ea;
+  --surface-active: #ede7dd;
+  --surface-glass: rgba(250, 248, 244, 0.78);
 
   /* Sharp-edged Liquid Glass tokens (light) */
   --glass-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.66) 0%, rgba(241, 244, 250, 0.42) 55%, rgba(232, 236, 245, 0.5) 100%);
-  --glass-border: rgba(15, 23, 42, 0.1);
+  --glass-border: rgba(60, 40, 20, 0.1);
   --glass-highlight: rgba(255, 255, 255, 0.92);
-  --glass-shadow: 10px 0 34px rgba(15, 23, 42, 0.06);
+  --glass-shadow: 10px 0 34px rgba(60, 40, 20, 0.06);
   --glass-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(244, 246, 252, 0.38) 100%);
   --glass-tile-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 249, 253, 0.62) 100%);
   --glass-tile-active: linear-gradient(90deg, rgba(168, 16, 20, 0.1) 0%, rgba(255, 255, 255, 0.86) 38%, rgba(255, 255, 255, 0.72) 100%);
@@ -30,19 +30,19 @@
   --glass-btn-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 252, 0.8) 100%);
   --glass-input-bg: rgba(255, 255, 255, 0.54);
 
-  --ink: #101218;
-  --ink-2: #383e4c;
-  --ink-3: #60687a;
-  --ink-4: #8c94a6;
+  --ink: #1a1714;
+  --ink-2: #3d3833;
+  --ink-3: #4b453f;
+  --ink-4: #5a5249;
 
-  --line: rgba(15, 23, 42, 0.09);
-  --line-strong: rgba(15, 23, 42, 0.15);
-  --grid-dot: rgba(15, 23, 42, 0.07);
+  --line: rgba(60, 40, 20, 0.1);
+  --line-strong: rgba(60, 40, 20, 0.17);
+  --grid-dot: rgba(60, 40, 20, 0.07);
 
   /* KLH University Crimson accents */
   --brand: #a81014;
   --brand-hover: #870b0f;
-  --brand-soft: rgba(168, 16, 20, 0.08);
+  --brand-soft: rgba(168, 16, 20, 0.07);
   --brand-line: rgba(168, 16, 20, 0.28);
 
   --ok: #008a50;
@@ -51,18 +51,23 @@
   --warn-soft: rgba(245, 158, 11, 0.12);
   --err: #d11a44;
   --err-soft: rgba(209, 26, 68, 0.09);
+  --err-bg: #fff4f4;
+  --err-line: #efc3c8;
+  --err-ink: #a3122b;
+  --err-shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 6px 18px rgba(168, 16, 20, 0.08);
+  --hero-veil: radial-gradient(closest-side, rgba(250, 248, 244, 0.94) 0%, rgba(250, 248, 244, 0.7) 55%, rgba(250, 248, 244, 0) 100%);
 
-  --cta-bg: #101218;
+  --cta-bg: #1a1714;
   --cta-fg: #ffffff;
-  --cta-hover: #262b36;
+  --cta-hover: #2e2823;
 
-  --msg-user-bg: rgba(255, 255, 255, 0.88);
-  --msg-user-fg: #101218;
-  --msg-user-line: rgba(15, 23, 42, 0.11);
+  --msg-user-bg: rgba(255, 255, 255, 0.94);
+  --msg-user-fg: #1a1714;
+  --msg-user-line: rgba(60, 40, 20, 0.1);
 
   --shadow-focus: 0 0 0 2px rgba(168, 16, 20, 0.16);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
-  --shadow-float: 0 2px 6px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.09);
+  --shadow-card: 0 1px 2px rgba(60, 40, 20, 0.05), 0 8px 24px rgba(60, 40, 20, 0.06);
+  --shadow-float: 0 1px 2px rgba(60, 40, 20, 0.05), 0 14px 36px rgba(60, 40, 20, 0.1);
 
   --header-h: 48px;
   --sidebar-w: 264px;
@@ -121,6 +126,11 @@
   --warn-soft: rgba(255, 171, 0, 0.12);
   --err: #ff2d55;
   --err-soft: rgba(255, 45, 85, 0.14);
+  --err-bg: rgba(255, 45, 85, 0.14);
+  --err-line: rgba(225, 29, 72, 0.35);
+  --err-ink: #ff2d55;
+  --err-shadow: none;
+  --hero-veil: none;
 
   --cta-bg: #fafafa;
   --cta-fg: #09090b;
@@ -452,9 +462,10 @@ textarea {
 }
 
 .alert-error {
-  border-color: rgba(225, 29, 72, 0.35);
-  background: var(--err-soft);
-  color: var(--err);
+  border-color: var(--err-line);
+  background: var(--err-bg);
+  color: var(--err-ink);
+  box-shadow: var(--err-shadow);
 }
 
 .alert-ok {
@@ -485,11 +496,12 @@ textarea {
 }
 
 .chat-sidebar {
-  --sb-bg: #f9f9fb;
-  --sb-hover: rgba(15, 23, 42, 0.055);
-  --sb-active: rgba(15, 23, 42, 0.085);
-  --sb-pill: rgba(15, 23, 42, 0.065);
-  --sb-border: rgba(15, 23, 42, 0.08);
+  --sb-bg: #fbf9f6;
+  --sb-hover: rgba(60, 40, 20, 0.05);
+  --sb-active: rgba(60, 40, 20, 0.06);
+  --sb-pill: #ffffff;
+  --sb-border: rgba(60, 40, 20, 0.09);
+  --sb-pill-shadow: 0 0 0 1px rgba(60, 40, 20, 0.1), 0 1px 3px rgba(60, 40, 20, 0.07);
   position: relative;
   z-index: 12;
   display: flex;
@@ -503,6 +515,7 @@ textarea {
 }
 
 :root[data-theme="dark"] .chat-sidebar {
+  --sb-pill-shadow: none;
   --sb-bg: #000000;
   --sb-hover: rgba(255, 255, 255, 0.07);
   --sb-active: rgba(255, 255, 255, 0.11);
@@ -643,6 +656,7 @@ textarea {
 
 .sb-menu-item--new {
   background: var(--sb-pill);
+  box-shadow: var(--sb-pill-shadow);
   font-weight: 550;
 }
 
@@ -650,6 +664,11 @@ textarea {
 .sb-menu-item--active {
   background: var(--sb-active);
   color: var(--ink);
+}
+
+/* Light only: keep "New chat" a white pill when it is the active item. Dark keeps --sb-active. */
+:root:not([data-theme="dark"]) .sb-menu-item--new.sb-menu-item--active {
+  background: var(--sb-pill);
 }
 
 .sb-menu-item:disabled {
@@ -895,11 +914,11 @@ textarea {
   height: 32px;
   padding: 3px;
   border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(60, 40, 20, 0.12);
   background: rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 4px 14px rgba(15, 23, 42, 0.07);
+    0 1px 2px rgba(60, 40, 20, 0.06),
+    0 4px 14px rgba(60, 40, 20, 0.07);
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -912,10 +931,10 @@ textarea {
 }
 
 .theme-toggle:hover {
-  border-color: rgba(15, 23, 42, 0.22);
+  border-color: rgba(60, 40, 20, 0.22);
   box-shadow:
-    0 2px 4px rgba(15, 23, 42, 0.08),
-    0 6px 18px rgba(15, 23, 42, 0.1);
+    0 2px 4px rgba(60, 40, 20, 0.08),
+    0 6px 18px rgba(60, 40, 20, 0.1);
 }
 
 .theme-toggle:active {
@@ -976,6 +995,9 @@ textarea {
 .theme-toggle--dark:hover {
   border-color: rgba(255, 255, 255, 0.24);
   background: #1a1a20;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.08),
+    0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
 .theme-toggle--dark .theme-toggle-thumb {
@@ -1072,7 +1094,18 @@ textarea {
   gap: 18px;
   text-align: center;
   padding: 12px 0;
+  position: relative;
+  isolation: isolate;
   animation: fadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.empty-state::before {
+  content: "";
+  position: absolute;
+  inset: -90px -140px;
+  background: var(--hero-veil);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .orb-pedestal {
