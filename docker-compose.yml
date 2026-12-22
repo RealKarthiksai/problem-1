@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: klh-db
+    environment:
+      POSTGRES_USER: klh
+      POSTGRES_PASSWORD: klh
+      POSTGRES_DB: klh
+    ports:
+      - "5433:5432"
+    volumes:
+      - klh_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klh -d klh"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  klh_pgdata:
