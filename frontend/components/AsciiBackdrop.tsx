@@ -209,18 +209,18 @@ export const AsciiBackdrop: React.FC<AsciiBackdropProps> = ({
       const logoAlphaScale = subtle
         ? isDark
           ? 0.48
-          : 0.12
+          : 0.4
         : isDark
           ? 0.72
-          : 0.2;
+          : 0.5;
 
       const bgAlphaScale = subtle
         ? isDark
           ? 0.14
-          : 0.04
+          : 0.12
         : isDark
           ? 0.22
-          : 0.06;
+          : 0.14;
 
       for (let r = 0; r < rows; r++) {
         const y = r * cellH + cellH * 0.5;
@@ -263,10 +263,10 @@ export const AsciiBackdrop: React.FC<AsciiBackdropProps> = ({
                 bb = Math.min(255, Math.round(bb * 1.24 + 26));
               }
             } else {
-              // Pull the logo toward warm taupe so it reads as a paper watermark.
-              rr = Math.round(rr * 0.35 + 110 * 0.65);
-              gg = Math.round(gg * 0.35 + 92 * 0.65);
-              bb = Math.round(bb * 0.35 + 78 * 0.65);
+              // Keep most of the logo's own colour (KLH red) with a light warm tint.
+              rr = Math.round(rr * 0.7 + 110 * 0.3);
+              gg = Math.round(gg * 0.7 + 92 * 0.3);
+              bb = Math.round(bb * 0.7 + 78 * 0.3);
             }
 
             // Use repeating K-L-H characters with gentle shimmering density swaps
@@ -280,8 +280,8 @@ export const AsciiBackdrop: React.FC<AsciiBackdropProps> = ({
 
             const darkness = Math.max(0.25, 1 - cell.lum);
             const alpha = Math.min(
-              isDark ? 0.96 : 0.28,
-              darkness * logoAlphaScale * (0.85 + 0.15 * wave) + mouseBoost * (isDark ? 0.45 : 0.18),
+              isDark ? 0.96 : 0.62,
+              darkness * logoAlphaScale * (0.85 + 0.15 * wave) + mouseBoost * (isDark ? 0.45 : 0.25),
             );
 
             ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${alpha.toFixed(3)})`;
@@ -313,8 +313,8 @@ export const AsciiBackdrop: React.FC<AsciiBackdropProps> = ({
               bb = 31;
             }
             const alpha = Math.min(
-              isDark ? 0.5 : 0.12,
-              Math.max(0, field) * bgAlphaScale + mouseBoost * (isDark ? 0.26 : 0.1),
+              isDark ? 0.5 : 0.26,
+              Math.max(0, field) * bgAlphaScale + mouseBoost * (isDark ? 0.26 : 0.14),
             );
             ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${alpha.toFixed(3)})`;
             ctx.fillText(ch, x, y);
